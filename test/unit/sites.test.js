@@ -1,12 +1,12 @@
-const { test, afterEach } = require('node:test')
-const assert = require('node:assert/strict')
 const fs = require('fs')
+const assert = require('node:assert/strict')
+const { test, afterEach } = require('node:test')
 const path = require('path')
 
 const { extract } = require('../../extract')
 const amazon = require('../../sites/amazon')
-const steam = require('../../sites/steam')
 const lego = require('../../sites/lego')
+const steam = require('../../sites/steam')
 
 const fixture = name => fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'html', name), 'utf8')
 const layerFor = site => [{ source: `site:${site.name}`, extract: site.extract }]

@@ -1,10 +1,10 @@
 // End-to-end tests of getProductData against a local HTTP server: no retailer
 // traffic. curl-impersonate and the browser are switched off, so pages are
 // fetched with Node's fetch.
-const { test, before, after } = require('node:test')
-const assert = require('node:assert/strict')
 const fs = require('fs')
 const http = require('http')
+const assert = require('node:assert/strict')
+const { test, before, after } = require('node:test')
 const path = require('path')
 
 process.env.GPD_CURL_IMPERSONATE = 'off'

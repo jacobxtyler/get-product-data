@@ -1,13 +1,13 @@
-const { test, before, after } = require('node:test')
-const assert = require('node:assert/strict')
 const fs = require('fs')
+const assert = require('node:assert/strict')
+const { test, before, after } = require('node:test')
 const os = require('os')
 const path = require('path')
 
+const { fetchPage, defaultMethods, FetchError } = require('../../fetch')
+const { parseProxy, browserAvailable } = require('../../fetch/browser')
 const { blockReason } = require('../../fetch/detect')
 const { fetchWithCurlImpersonate, findCurlImpersonate } = require('../../fetch/impersonate')
-const { parseProxy, browserAvailable } = require('../../fetch/browser')
-const { fetchPage, defaultMethods, FetchError } = require('../../fetch')
 
 const PRODUCT_HTML = `<html><head><meta property="og:title" content="Thing"></head><body>${'x'.repeat(600)}</body></html>`
 const CHALLENGE_HTML = `<html><head><title>Access Denied</title></head><body>${'x'.repeat(600)}</body></html>`

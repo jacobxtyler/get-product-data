@@ -4,10 +4,10 @@
 // the page (curl-impersonate, then headless Chromium if blocked); extract fields
 // with the site's layer (if any), then JSON-LD, then meta tags; return whatever
 // was found. Throws when nothing at all could be found.
-const { normalizeUrl } = require('./normalize')
+const { extract, FIELDS } = require('./extract')
 const { fetchPage } = require('./fetch')
 const { closeBrowser } = require('./fetch/browser')
-const { extract, FIELDS } = require('./extract')
+const { normalizeUrl } = require('./normalize')
 const { sitesArray } = require('./util')
 
 const DEFAULT_TIMEOUT_MS = 20000

@@ -1,10 +1,10 @@
 // Fetches a product page, cheapest method first, within one time budget:
 //   1. curl-impersonate (Chrome fingerprint), or Node fetch if it isn't installed
 //   2. headless Chromium, if the first attempt looks blocked
+const { fetchWithBrowser, browserAvailable } = require('./browser')
 const { blockReason, isNotFound } = require('./detect')
 const { fetchWithCurlImpersonate, findCurlImpersonate } = require('./impersonate')
 const { fetchPlain } = require('./plain')
-const { fetchWithBrowser, browserAvailable } = require('./browser')
 
 // Time kept back for the browser while the first method runs, and the most the
 // first method may take.

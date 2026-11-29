@@ -1,6 +1,6 @@
-const { test } = require('node:test')
-const assert = require('node:assert/strict')
 const fs = require('fs')
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
 const path = require('path')
 
 const { extract, mergeFields } = require('../../extract')
