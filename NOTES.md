@@ -61,3 +61,18 @@ were both returned, whether or not they matched the old expected values.
 
 Takeaway: most failures are bot blocking (403, HTTP/2 resets), not extraction. Phase 3's
 browser-like fetch is the main fix; JSON-LD extraction covers the selector rot.
+
+## Phase 1: extraction layers
+
+- `extract/jsonld.js`: every `application/ld+json` block, including arrays, `@graph`, full-URI
+  types, `ProductGroup` variants, `ImageObject`, `AggregateOffer` and `priceSpecification`.
+  Unparseable blocks are skipped.
+- `extract/meta.js`: OpenGraph and `product:` price tags, then Twitter card tags. Reads
+  `property`, `name` and `itemprop` attributes.
+- `extract/price.js`: formats amount + currency as a display string (`$849.99`, `CA$89.00`).
+  Defaults to USD when the currency is missing.
+- `extract/index.js`: runs layers in order, merges per field (earliest wins), stops once all three
+  fields are filled, and records which layer produced each field. Decodes entities, collapses
+  whitespace and makes image URLs absolute.
+- Offline tests use small hand-written fixtures in `test/fixtures/html/`. Real page fixtures wait
+  for Phase 3: plain curl got 403 from lttstore.com even with a Chrome user agent.
