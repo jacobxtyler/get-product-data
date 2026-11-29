@@ -121,3 +121,41 @@ RUN arch="$(uname -m)" && \
       | tar -xz -C /usr/local/bin curl-impersonate
 ENV GPD_CHROMIUM_PATH=/usr/bin/chromium
 ```
+
+## Phase 4: new entry point and site pruning
+
+- `index.js` keeps `getProductData(url, proxy, timeout)` and the `.sites` / `.version` exports,
+  plus `closeBrowser()`. Pipeline: normalize → site API (`fetchData`, if the module has one) →
+  page fetch → extraction (site `extract` layer, then JSON-LD, then meta) → return.
+  `timeout` is the total budget (default `GPD_TIMEOUT_MS` or 20000 ms; the app passes none).
+  `proxy` defaults to `GPD_PROXY`. Throws when the page can't be loaded and nothing was found,
+  or when a page loads but has no product data. Fields may be `undefined`.
+- `GPD_DEBUG=1` logs the normalized URL, each fetch attempt, and the source of each field.
+  `node cli.js <url>` is a dry run with that logging on.
+- Deviation from the plan: site layers run before the generic layers instead of after. The only
+  modules left exist because they know their site better (e.g. Steam's og:title is
+  "<Game> on Steam"), so they should win; generic layers fill their gaps.
+- The meta layer also reads schema.org microdata (`<meta itemprop="price">`), which gives Steam
+  its price and should help other stores.
+
+Live run of the new pipeline with only Node fetch available here (no curl-impersonate, no
+Chromium), 85 URLs: name 19 (old code: 12), price 6 (old: 9), image 18 (old: 11). The lost prices
+were LEGO (page now blocked) and Steam (no structured price), both fixed by the kept modules
+below. Best Buy timed out: Node's fetch hangs on it, as the old code's comment warned.
+
+Kept site modules (everything else deleted):
+
+| Module | Why kept | Shape |
+| --- | --- | --- |
+| Amazon | Pages have no JSON-LD or OpenGraph product data | `extract($)`; the recursive CAPTCHA retry is gone |
+| LEGO | Product pages return 403; LEGO's GraphQL API answers plain requests | `fetchData()`; skipped when a proxy is set (Node fetch can't use one) |
+| Steam | og:title is "<Game> on Steam" | `extract($)` for the name only |
+
+Verified live after the rewrite: Amazon, LEGO, Steam and Zappos (generic) return all three fields.
+
+- URLs from deleted modules whose pages still exist moved to `test/live/cases.js` (52 URLs, no
+  expected values). `.sites` now lists the three modules plus "Most other stores (any page with
+  standard product data)" so the app's supported-sites page stays accurate.
+- Removed dependencies: node-fetch, https-proxy-agent, child-process-promise. Runtime deps are now
+  cheerio and playwright-core.
+- Offline tests (50): end-to-end against a local HTTP server, plus saved real Amazon and Steam pages.

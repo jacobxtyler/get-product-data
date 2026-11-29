@@ -1,4 +1,5 @@
 // Runs the extraction layers over one HTML page, earliest layer winning per field.
+// Order: site-specific layer (if any), JSON-LD, meta tags.
 const cheerio = require('cheerio')
 
 const { extractJsonLd } = require('./jsonld')
@@ -50,15 +51,15 @@ function cleanFields (data, pageUrl) {
 /**
  * @param {string} html
  * @param {string} pageUrl final URL of the page, for resolving relative images
- * @param {Array<{ source: string, extract: ($: import('cheerio').CheerioAPI) => object }>} [extraLayers]
- *   site-specific layers that run after the generic ones
+ * @param {Array<{ source: string, extract: ($: import('cheerio').CheerioAPI) => object }>} [siteLayers]
+ *   site-specific layers; they run first, and the generic layers fill any gaps
  */
-function extract (html, pageUrl, extraLayers = []) {
+function extract (html, pageUrl, siteLayers = []) {
   const $ = cheerio.load(html)
   const layers = [
+    ...siteLayers,
     { source: 'jsonld', extract: extractJsonLd },
-    { source: 'meta', extract: extractMeta },
-    ...extraLayers
+    { source: 'meta', extract: extractMeta }
   ]
   const results = []
   for (const layer of layers) {

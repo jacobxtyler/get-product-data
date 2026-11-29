@@ -1,10 +1,5 @@
-const { URL } = require('url')
-
-const cheerio = require('cheerio')
-const HttpsProxyAgent = require('https-proxy-agent')
-const fetch = require('node-fetch')
-
-const { og } = require('../util')
+// Steam's og:title reads "<Game> on Steam"; the store page heading has the plain
+// name. Price comes from the page's schema.org microdata via the generic layer.
 
 module.exports = {
   name: 'Steam',
@@ -25,25 +20,7 @@ module.exports = {
       url: 'https://store.steampowered.com/app/427520/Factorio/?snr=1_7_15__13'
     }
   ],
-  async getter (url, proxy) {
-    const options = {
-      headers: {
-        Cookie: 'wants_mature_content=1; birthtime=0;'
-      }
-    }
-    if (proxy) options.agent = new HttpsProxyAgent(new URL(proxy))
-    const res = await fetch(url, options)
-    if (!res.ok) throw new Error(`Res not ok. Status: ${res.status} ${res.statusText}`)
-    const html = await res.text()
-    const $ = cheerio.load(html)
-
-    const name = $('span[itemprop="name"]').text().trim()
-
-    let price = $('.discount_final_price').first().text().trim()
-    if (!price) price = $('.game_area_purchase_game_wrapper .game_purchase_price').first().text().trim()
-
-    const image = og($, 'image')
-
-    return { name, price, image }
+  extract ($) {
+    return { name: $('#appHubAppName').first().text().trim() || undefined }
   }
 }

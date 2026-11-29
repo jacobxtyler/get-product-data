@@ -1,4 +1,4 @@
-// Reads OpenGraph, product and Twitter card <meta> tags.
+// Reads OpenGraph, product, microdata and Twitter card <meta> tags.
 const { formatPrice } = require('./price')
 
 function metaFactory ($) {
@@ -20,8 +20,9 @@ function extractMeta ($) {
   const meta = metaFactory($)
   const name = meta('og:title', 'twitter:title')
 
-  const amount = meta('og:price:amount', 'product:price:amount', 'product:sale_price:amount')
-  const currency = meta('og:price:currency', 'product:price:currency', 'product:sale_price:currency')
+  // The last two keys are schema.org microdata: <meta itemprop="price" content="9.99">.
+  const amount = meta('og:price:amount', 'product:price:amount', 'product:sale_price:amount', 'price')
+  const currency = meta('og:price:currency', 'product:price:currency', 'product:sale_price:currency', 'priceCurrency')
   const price = formatPrice(amount, currency) || formatPrice(meta('og:price'))
 
   const image = meta('og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src')

@@ -1,7 +1,5 @@
-const { URL } = require('url')
-
-const HttpsProxyAgent = require('https-proxy-agent')
-const fetch = require('node-fetch')
+// LEGO product pages are bot-protected, but LEGO's own GraphQL API answers
+// plain requests. Used when the page fetch fails or misses fields.
 
 const PRODUCT_QUERY = `
   query LegoProduct($slug: String!) {
@@ -56,42 +54,43 @@ module.exports = {
       url: 'https://www.lego.com/de-de/product/eiffel-tower-10307'
     }
   ],
-  async getter (url, proxy) {
-    const parsed = new URL(url)
-    const pathParts = parsed.pathname.split('/')
-    const slug = pathParts[pathParts.length - 1]
-    // Convert locale from "en-us" to "en-US" format
-    const localeRaw = pathParts[1] || 'en-us'
-    const locale = localeRaw.replace(/^([a-z]{2})-([a-z]{2})$/i, (_, lang, country) => `${lang.toLowerCase()}-${country.toUpperCase()}`)
+  /**
+   * @param {string} url
+   * @param {{ proxy?: string, timeout: number, signal?: AbortSignal }} options
+   */
+  async fetchData (url, { proxy, timeout, signal }) {
+    // Node's fetch can't use a per-call proxy; don't bypass a configured one.
+    if (proxy) throw new Error('LEGO API lookup skipped: a proxy is configured')
 
-    const options = {
+    const parsed = new URL(url)
+    const pathParts = parsed.pathname.split('/').filter(Boolean)
+    const slug = pathParts[pathParts.length - 1]
+    // "en-us" -> "en-US"
+    const locale = (pathParts[0] || 'en-us')
+      .replace(/^([a-z]{2})-([a-z]{2})$/i, (_, lang, country) => `${lang.toLowerCase()}-${country.toUpperCase()}`)
+
+    const signals = [AbortSignal.timeout(timeout)]
+    if (signal) signals.push(signal)
+    const res = await fetch('https://www.lego.com/api/graphql/LegoProduct', {
       method: 'POST',
+      signal: AbortSignal.any(signals),
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
         Accept: 'application/json',
         'x-locale': locale
       },
-      body: JSON.stringify({
-        query: PRODUCT_QUERY,
-        variables: { slug },
-        extensions: { locale }
-      })
-    }
-    if (proxy) options.agent = new HttpsProxyAgent(new URL(proxy))
+      body: JSON.stringify({ query: PRODUCT_QUERY, variables: { slug }, extensions: { locale } })
+    })
+    if (!res.ok) throw new Error(`LEGO API returned HTTP ${res.status}`)
 
-    const res = await fetch('https://www.lego.com/api/graphql/LegoProduct', options)
-    if (!res.ok) throw new Error(`Res not ok. Status: ${res.status} ${res.statusText}`)
-
-    const json = await res.json()
-    const product = json?.data?.product
-
-    const name = product?.name || undefined
+    const product = (await res.json())?.data?.product
     const rawPrice = product?.variant?.price?.formattedAmount
-    // Normalize non-breaking spaces (U+00A0) used in European price formatting
-    const price = rawPrice ? rawPrice.replace(/ /g, ' ') : undefined
-    const image = product?.primaryImage || undefined
-
-    return { name, price, image }
+    return {
+      name: product?.name || undefined,
+      // European prices use non-breaking spaces.
+      price: rawPrice ? rawPrice.replace(/\u00a0/g, ' ') : undefined,
+      image: product?.primaryImage || undefined
+    }
   }
 }

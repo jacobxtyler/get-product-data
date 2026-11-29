@@ -1,7 +1,7 @@
 // Live checks against real retailer pages. Requests run one at a time with a
 // pause between them so we never hammer a site. Not part of `npm test`.
 //
-//   npm run test:live                 # every site module's testCases
+//   npm run test:live                 # site module testCases + test/live/cases.js
 //   npm run test:live -- --site best  # only sites whose name matches
 //   npm run test:live -- --skip amazon  # leave out sites whose name matches
 //   npm run test:live -- --urls       # URLs in test/fixtures/urls.txt
@@ -24,12 +24,14 @@ function readUrls () {
     .map(url => ({ site: 'urls.txt', url }))
 }
 
+// Site modules' testCases (with expected values) plus URLs from removed modules.
 function readSiteCases (filter, skip) {
-  const sites = [require('../../sites/_generic'), ...sitesArray()]
-  return sites
-    .filter(site => !filter || site.name.toLowerCase().includes(filter.toLowerCase()))
-    .filter(site => !skip || !site.name.toLowerCase().includes(skip.toLowerCase()))
+  const matches = name =>
+    (!filter || name.toLowerCase().includes(filter.toLowerCase())) &&
+    (!skip || !name.toLowerCase().includes(skip.toLowerCase()))
+  const moduleCases = sitesArray()
     .flatMap(site => site.testCases.map(tc => ({ site: site.name, url: tc.url, expected: tc })))
+  return [...moduleCases, ...require('./cases')].filter(c => matches(c.site))
 }
 
 const short = value => value === undefined ? '' : String(value).replace(/[|\n]/g, ' ').slice(0, 60)

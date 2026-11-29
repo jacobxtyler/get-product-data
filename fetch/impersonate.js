@@ -9,8 +9,9 @@ const DEFAULT_TARGET = 'chrome146'
 const MAX_BYTES = 8 * 1024 * 1024
 const MARKER = '\n__GPD_RESULT__'
 
-/** Path to the curl-impersonate binary: GPD_CURL_IMPERSONATE, else PATH. */
+/** Path to the curl-impersonate binary: GPD_CURL_IMPERSONATE (or "off"), else PATH. */
 function findCurlImpersonate (env = process.env) {
+  if (/^(off|false|0|no)$/i.test(env.GPD_CURL_IMPERSONATE || '')) return undefined
   if (env.GPD_CURL_IMPERSONATE) return env.GPD_CURL_IMPERSONATE
   for (const dir of (env.PATH || '').split(path.delimiter)) {
     if (!dir) continue

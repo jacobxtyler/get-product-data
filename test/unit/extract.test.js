@@ -78,19 +78,19 @@ test('a page with no product data returns no fields', () => {
   assert.deepEqual(data, {})
 })
 
-test('site layers run after the generic ones and only fill gaps', () => {
+test('site layers run first and generic layers fill the gaps', () => {
   const site = { source: 'site:test', extract: () => ({ name: 'Site name', price: '$1.00' }) }
   const { data, sources } = extract(fixture('twitter-only.html'), PAGE, [site])
-  assert.equal(data.name, 'Board Game')
+  assert.equal(data.name, 'Site name')
   assert.equal(data.price, '$1.00')
-  assert.equal(sources.price, 'site:test')
+  assert.equal(data.image, 'https://cdn.example.com/game.png')
+  assert.deepEqual(sources, { name: 'site:test', price: 'site:test', image: 'meta' })
 })
 
 test('layers stop once every field is filled', () => {
-  let called = false
-  const site = { source: 'site:test', extract: () => { called = true; return {} } }
-  extract(fixture('jsonld-graph.html'), PAGE, [site])
-  assert.equal(called, false)
+  const site = { source: 'site:test', extract: () => ({ name: 'A', price: '$1.00', image: 'https://x/a.jpg' }) }
+  const { sources } = extract(fixture('jsonld-graph.html'), PAGE, [site])
+  assert.deepEqual(sources, { name: 'site:test', price: 'site:test', image: 'site:test' })
 })
 
 test('mergeFields ignores empty values', () => {

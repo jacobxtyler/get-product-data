@@ -1,9 +1,14 @@
-const fs = require('fs').promises
-const { URL } = require('url')
+// Amazon pages carry no JSON-LD or OpenGraph product data, so the generic
+// layers find nothing; these selectors read the product column directly.
 
-const cheerio = require('cheerio')
-const HttpsProxyAgent = require('https-proxy-agent')
-const fetch = require('node-fetch')
+function largestDynamicImage ($, selector) {
+  try {
+    const sizes = JSON.parse($(selector).first().attr('data-a-dynamic-image'))
+    return Object.entries(sizes).sort((a, b) => b[1][0] - a[1][0])[0][0]
+  } catch {
+    return undefined
+  }
+}
 
 module.exports = {
   name: 'Amazon',
@@ -80,67 +85,21 @@ module.exports = {
       url: 'https://www.amazon.co.uk/dp/B07PJV3JPR/ref=gw_uk_desk_h1_aucc_cr_TPR15_q4_vac_1119?pf_rd_p=87afd799-1703-462f-b5c5-76c1bef4cec3&pf_rd_r=RM025RV2F7EPFKR29MFA'
     }
   ],
-  async getter (url, proxy) {
-    const options = {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.81 Safari/537.36',
-        // Accept headers are required for a timely response
-        // Reasoning isn't known.
-        // Maintainer suspects some kind of bot traffic reduction.
-        // Perhaps some bots send too many requests, slowing down the site.
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate, br'
-      }
+  extract ($) {
+    const text = selector => $(selector).first().text().trim() || undefined
+    const name = text('#productTitle') || text('h1#mas-atf-product-title > span > span')
+
+    let price
+    // "See all buying options" pages have no single price.
+    if (!$('#unqualifiedBuyBox').length) {
+      price = text('#outOfStock .a-color-price') ||
+        text('#corePrice_feature_div .a-price > .a-offscreen') ||
+        text('.a-price > .a-offscreen')
     }
-    if (proxy) options.agent = new HttpsProxyAgent(new URL(proxy))
-    const res = await fetch(url, options)
-    if (!res.ok) throw new Error(`Res not ok. Status: ${res.status} ${res.statusText}`)
-    const html = await res.text()
-    if (process.env.GPD_AMAZON_HTML) await fs.writeFile(process.env.GPD_AMAZON_HTML, html)
-    let name, price, image
-    const $ = cheerio.load(html)
 
-    if (!name) name = $('#productTitle').text().trim()
-    if (!name) name = $('h1#mas-atf-product-title > span > span').text().trim()
-
-    function priceIsExtracted () { return price === null || !!price }
-    if (!priceIsExtracted()) price = $('#unqualifiedBuyBox').length > 0 ? null : undefined
-    if (!priceIsExtracted()) price = $('#outOfStock .a-color-price').first().text().trim()
-    if (!priceIsExtracted()) price = $('.a-price > .a-offscreen').first().text().trim()
-
-    try {
-      if (!image) {
-        image =
-        Object.entries(
-          JSON.parse(
-            $('img#landingImage').attr('data-a-dynamic-image')
-          )
-        )
-          .sort((a, b) => b[1][0] - a[1][0])[0][0]
-      }
-    } catch (_) {}
-    try {
-      if (!image) image = $('img#js-masrw-main-image').attr('src')
-    } catch (_) {}
-    try {
-      if (!image) {
-        image =
-        Object.entries(
-          JSON.parse(
-            $('#main-image-container img').attr('data-a-dynamic-image')
-          )
-        )
-          .sort((a, b) => b[1][0] - a[1][0])[0][0]
-      }
-    } catch (_) {}
-
-    // I think Amazon uses RNG or something to decide if you get a CAPTCHA.
-    if ($('form[action="/errors/validateCaptcha"]').length) return module.exports.getter(url, proxy)
-
-    if (!name) name = undefined
-    if (!price) price = undefined
-    if (!image) image = undefined
+    const image = largestDynamicImage($, 'img#landingImage') ||
+      $('img#js-masrw-main-image').attr('src') ||
+      largestDynamicImage($, '#main-image-container img')
 
     return { name, price, image }
   }

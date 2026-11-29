@@ -108,6 +108,7 @@ test('findCurlImpersonate prefers GPD_CURL_IMPERSONATE, then PATH', () => {
   const onPath = stub('curl-impersonate', 'exit 0')
   assert.equal(findCurlImpersonate({ PATH: `/nonexistent:${stubDir}` }), onPath)
   assert.equal(findCurlImpersonate({ PATH: '/nonexistent' }), undefined)
+  assert.equal(findCurlImpersonate({ GPD_CURL_IMPERSONATE: 'off', PATH: stubDir }), undefined)
 })
 
 // ---- browser helpers ---------------------------------------------------------

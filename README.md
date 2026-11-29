@@ -20,45 +20,16 @@ main();
 ```
 
 # Supported Sites
-* AliExpress
-* Amazon
-* Apple
-* Banggood
-* Bergdorf Goodman
-* Best Buy
-* Bing - Shopping
-* bol.com
-* Christmas Tree Shops & That!
-* eBay
-* Etsy
-* GameStop
-* GOAT
-* Google Shopping
-* The Home Depot
-* IKEA
-* Kitchen & Company
-* Kohl's
-* Lowes
-* Macy's
-* Neiman Marcus
-* Newegg
-* PCPartPicker
-* Steam
-* Target
-* Teespring
-* Walmart
-* Wish
-* Zappos
-* Zazzle
+Any store whose product pages include standard product data (schema.org JSON-LD,
+microdata, or OpenGraph tags) works without site-specific code. Bot-protected
+stores are fetched with a browser-like client, falling back to headless Chromium.
 
-# *Not* Supported Sites
-These sites have been considered, but not implemented.
+Site modules in `sites/` cover the few stores that need more:
+* Amazon (reads the page directly; it has no structured data)
+* LEGO (uses LEGO's product API)
+* Steam (plain game name instead of "<Game> on Steam")
 
-Site | Reason
----- | ------
-K-Mart, Sears (Same site) | Requires complicated series of requests to extract data
-Nordstrom | Couldn't extract data, please open a PR if you can make it work
-ebgames.com.au | Couldn't extract data without a twitter proxy. Decided to not implement this to keep complexity in check.
+Setup and configuration are documented in `NOTES.md` until the rework is finished.
 
 # Contributors
 Thanks to @NicolaiVdS for adding support for Banggood and bol.com!

@@ -1,8 +1,13 @@
-const { URL } = require('url')
-
-const cheerio = require('cheerio')
-const HttpsProxyAgent = require('https-proxy-agent')
-const fetch = require('node-fetch')
+// Template for a site module. Add one only when the generic layers (JSON-LD and
+// meta tags) miss a field for that site: check first with `node cli.js <url>`.
+// Files starting with "_" are not loaded.
+//
+// A module can provide either or both of:
+//   extract($, url)  reads fields from the fetched page; runs before the generic
+//                    layers, which fill whatever it leaves undefined
+//   fetchData(url, { proxy, timeout, signal })
+//                    gets fields from the site's own API; runs before the page is
+//                    fetched, and the page is only fetched if fields are missing
 
 module.exports = {
   name: 'Example',
@@ -15,29 +20,13 @@ module.exports = {
       price: '',
       image: '',
       url: ''
-    },
-    {
-      name: '',
-      price: '',
-      image: '',
-      url: ''
     }
   ],
-  async getter (url, proxy) {
-    const options = {}
-    if (proxy) options.agent = new HttpsProxyAgent(new URL(proxy))
-    const res = await fetch(url, options)
-    if (!res.ok) throw new Error(`Res not ok. Status: ${res.status} ${res.statusText}`)
-
-    const html = await res.text()
-    const $ = cheerio.load(html)
-
-    const name = $('').first().text().trim()
-
-    const price = $('').first().text().trim()
-
-    const image = $('').first().attr('src')
-
-    return { name, price, image }
+  extract ($, url) {
+    return {
+      name: $('h1.product-title').first().text().trim() || undefined,
+      price: $('.product-price').first().text().trim() || undefined,
+      image: $('img.product-image').first().attr('src')
+    }
   }
 }
