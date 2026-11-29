@@ -76,3 +76,12 @@ browser-like fetch is the main fix; JSON-LD extraction covers the selector rot.
   whitespace and makes image URLs absolute.
 - Offline tests use small hand-written fixtures in `test/fixtures/html/`. Real page fixtures wait
   for Phase 3: plain curl got 403 from lttstore.com even with a Chrome user agent.
+
+## Phase 2: URL normalization
+
+- `normalize.js`: finds the URL in share text, resolves known short-link hosts (`a.co`, `amzn.to`,
+  `bit.ly`, ...) with `redirect: 'manual'` so the destination page is never downloaded, then strips
+  tracking parameters (`utm_*`, `fbclid`, `gclid`, `irclickid`, `ref`, ...). Product identifiers such
+  as `skuId`, `preselect` and Amazon's `psc` are kept. Amazon-only names (`qid`, `sr`, `ref=` path
+  segment) are stripped only on Amazon hosts.
+- If resolving a short link fails, the short link is used as-is; the page fetch follows redirects.
