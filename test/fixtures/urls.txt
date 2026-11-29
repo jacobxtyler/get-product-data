@@ -1,0 +1,3 @@
+# One product URL per line, exactly as shared from your phone.
+# Lines starting with # are ignored. Add an optional note after a space and #, e.g.:
+# https://www.bestbuy.com/... # shared from Best Buy iOS app

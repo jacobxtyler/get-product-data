@@ -33,3 +33,7 @@ typings/
 .DS_Store
 
 package-lock.json
+
+# Local config and secrets
+.env
+.env.*
