@@ -85,3 +85,39 @@ browser-like fetch is the main fix; JSON-LD extraction covers the selector rot.
   as `skuId`, `preselect` and Amazon's `psc` are kept. Amazon-only names (`qid`, `sr`, `ref=` path
   segment) are stripped only on Amazon hosts.
 - If resolving a short link fails, the short link is used as-is; the page fetch follows redirects.
+
+## Phase 3: fetch layer
+
+- `fetch/index.js` `fetchPage(url, { timeout, proxy, signal, accept })` tries methods cheapest
+  first inside one time budget. The first method gets at most 8 s (at least 3 s) so about 10 s
+  stays for the browser; the last method gets whatever remains. A 404/410 stops immediately.
+  An optional `accept(page)` check (Phase 4 will pass "extraction found a name") moves on to the
+  next method; if every method fails that check, the best real page is still returned.
+- `fetch/impersonate.js`: runs `curl-impersonate --impersonate chrome146 --compressed` (lexiforest
+  fork, v2.3.2 published 2026-10-30, with musl builds for Alpine). Binary from
+  `GPD_CURL_IMPERSONATE` or `PATH`; target from `GPD_IMPERSONATE`. curl's `--max-time` plus a
+  SIGKILL backstop and abort-signal kill, so no child outlives its budget. Proxy via `--proxy`.
+- `fetch/plain.js`: Node `fetch` with Chrome headers, used only when curl-impersonate is missing
+  and no proxy is set, so a configured proxy is never bypassed.
+- `fetch/browser.js`: `playwright-core` 1.65.1 driving an installed Chromium (`GPD_CHROMIUM_PATH`,
+  else `/usr/bin/chromium` and similar). Loaded only when needed; one shared browser closed after
+  `GPD_BROWSER_IDLE_MS` (default 60 s) idle; `GPD_BROWSER=off` disables it. Each lookup gets a
+  fresh context with a normal Chrome user agent and per-context proxy; images, media and fonts
+  are blocked. Adds `--no-sandbox` only when running as root, as the app's container does.
+- `fetch/detect.js`: HTTP ≥ 400, pages under 512 bytes, or challenge markers (Access Denied,
+  PerimeterX, Incapsula, Cloudflare, Amazon CAPTCHA) on pages with no product metadata.
+
+Not yet verified live: running the downloaded curl-impersonate binary was blocked by this
+session's permission checks, and no Chromium is installed here. Offline tests cover the process
+handling with stub scripts and the orchestration with fake methods.
+
+Container setup for christmas-community (to confirm in Phase 6):
+
+```dockerfile
+RUN apk --no-cache add chromium
+ARG CURL_IMPERSONATE_VERSION=v2.3.2
+RUN arch="$(uname -m)" && \
+    wget -qO- "https://github.com/lexiforest/curl-impersonate/releases/download/${CURL_IMPERSONATE_VERSION}/curl-impersonate-${CURL_IMPERSONATE_VERSION}.${arch}-linux-musl.tar.gz" \
+      | tar -xz -C /usr/local/bin curl-impersonate
+ENV GPD_CHROMIUM_PATH=/usr/bin/chromium
+```

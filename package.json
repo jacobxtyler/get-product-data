@@ -19,7 +19,8 @@
     "cheerio": "^1.2.0",
     "child-process-promise": "^2.2.1",
     "https-proxy-agent": "^2.2.1",
-    "node-fetch": "^2.3.0"
+    "node-fetch": "^2.3.0",
+    "playwright-core": "^1.65.1"
   },
   "devDependencies": {
     "eslint": "^7.12.1",
