@@ -1,3 +1,6 @@
 # One product URL per line, exactly as shared from your phone.
 # Lines starting with # are ignored. Add an optional note after a space and #, e.g.:
 # https://www.bestbuy.com/... # shared from Best Buy iOS app
+https://www.bestbuy.com/product/switch-2-mario-kart-world-bundle/J7GSL57WWG
+https://www.bestbuy.com/product/the-legend-of-zelda-ocarina-of-time-nintendo-switch-2/J7GSL5C746/sku/6691853
+https://www.bestbuy.com/product/xbox-series-x-1tb-console-with-xbox-wireless-controller-4k-gaming-120fps/JJGXP33RH6
