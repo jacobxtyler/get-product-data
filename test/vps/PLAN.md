@@ -73,6 +73,22 @@ apart:
 docker stats --no-stream gpd-test
 ```
 
+### Quick retest (when asked for only this)
+
+Rebuild the image first (step 2), then:
+
+```sh
+docker run --rm gpd-test node test/vps/quick.js 2>&1 | tee report/quick-$(date -u +%Y%m%dT%H%M%SZ).log
+```
+
+This takes about two minutes. It runs each Best Buy URL from `urls.txt`, the first one again,
+then one Target and one Macy's page, all in one process with debug logging. Report the full
+log. Lines to look for:
+- `warming up on https://www.bestbuy.com/`: the browser was refused and visited the homepage.
+- `browser: ok`: the product page loaded in the browser.
+- On the repeated Best Buy lookup, no warm-up line means cookies were reused.
+- For Target and Macy's, `price:` should name a source instead of `not found`.
+
 ### 5. If Best Buy fails everywhere
 
 If sections 3 and 4 both show every Best Buy URL blocked (HTTP 403, `bot challenge page`, or

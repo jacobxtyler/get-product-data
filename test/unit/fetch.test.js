@@ -5,7 +5,7 @@ const os = require('os')
 const path = require('path')
 
 const { fetchPage, defaultMethods, FetchError } = require('../../fetch')
-const { parseProxy, browserAvailable } = require('../../fetch/browser')
+const { parseProxy, browserAvailable, looksRefused } = require('../../fetch/browser')
 const { blockReason } = require('../../fetch/detect')
 const { fetchWithCurlImpersonate, findCurlImpersonate } = require('../../fetch/impersonate')
 
@@ -118,6 +118,15 @@ test('parseProxy splits credentials out for Playwright', () => {
     server: 'http://proxy.local:3128', username: 'user', password: 'p@ss'
   })
   assert.equal(parseProxy(undefined), undefined)
+})
+
+test('looksRefused spots resets and refusals that a warm-up visit may fix', () => {
+  assert.equal(looksRefused({ error: new Error('page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://x') }), true)
+  assert.equal(looksRefused({ error: new Error('page.goto: net::ERR_CONNECTION_RESET') }), true)
+  assert.equal(looksRefused({ error: new Error('page.goto: Timeout 12000ms exceeded') }), false)
+  assert.equal(looksRefused({ status: 403 }), true)
+  assert.equal(looksRefused({ status: 404 }), false)
+  assert.equal(looksRefused({ status: 200 }), false)
 })
 
 test('GPD_BROWSER=off disables the browser fallback', () => {

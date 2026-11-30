@@ -26,6 +26,7 @@ before(async () => {
       '/graph': fixture('jsonld-graph.html'),
       '/mixed': fixture('mixed.html'),
       '/challenge': fixture('empty.html'),
+      '/no-price': fixture('twitter-only.html'),
       '/empty': `<html><head><title>About us</title></head><body><p>${'We sell things. '.repeat(60)}</p></body></html>`
     }
     if (pathname === '/missing') {
@@ -67,6 +68,11 @@ test('accepts share text around the URL and merges layers', async () => {
     price: '$199.99',
     image: 'https://cdn.example.com/headphones.jpg'
   })
+})
+
+test('returns a partial result when no method finds a price', async () => {
+  const data = await getProductData(`${base}/no-price`)
+  assert.deepEqual(data, { name: 'Board Game', price: undefined, image: 'https://cdn.example.com/game.png' })
 })
 
 test('throws when the page has no product data', async () => {

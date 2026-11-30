@@ -47,7 +47,8 @@ function budgetFor (index, methods, remaining) {
  * @param {string} [options.proxy]
  * @param {AbortSignal} [options.signal]
  * @param {(page: { html: string, finalUrl: string }) => boolean} [options.accept]
- *   extra check that the page has usable product data; failing it moves on to the next method
+ *   extra check that the page has complete product data; failing it moves on to the next
+ *   method, and the last page that failed only this check is returned if nothing better comes
  * @param {Array<{ name: string, fetch: Function }>} [options.methods] override, for tests
  * @param {(message: string) => void} [options.log]
  * @returns {Promise<{ html: string, finalUrl: string, status: number, method: string, attempts: object[] }>}
@@ -68,7 +69,7 @@ async function fetchPage (url, options) {
     const budget = budgetFor(index, methods, remaining)
     let page
     try {
-      page = await method.fetch(url, { proxy, timeout: budget, signal })
+      page = await method.fetch(url, { proxy, timeout: budget, signal, log })
     } catch (err) {
       if (signal && signal.aborted) throw err
       attempts.push({ method: method.name, error: err.message })
@@ -80,7 +81,7 @@ async function fetchPage (url, options) {
     }
     let reason = blockReason(page)
     if (!reason && accept && !accept(page)) {
-      reason = 'no product data'
+      reason = 'incomplete product data'
       partial = { ...page, method: method.name }
     }
     if (!reason) {
@@ -91,7 +92,7 @@ async function fetchPage (url, options) {
     log(`${method.name}: ${reason}`)
   }
 
-  // A real page that just lacked product data is still worth extracting from.
+  // A real page with only some of the product data is still worth extracting from.
   if (partial) return { ...partial, attempts }
   const summary = attempts.map(a => `${a.method}: ${a.reason || a.error}`).join('; ') || 'out of time'
   throw new FetchError(`Could not load the product page (${summary})`, attempts)

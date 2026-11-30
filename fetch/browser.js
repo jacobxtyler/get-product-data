@@ -11,6 +11,33 @@ const CANDIDATE_PATHS = [
 ]
 const IDLE_MS = Number(process.env.GPD_BROWSER_IDLE_MS || 60000)
 const BLOCKED_RESOURCES = new Set(['image', 'media', 'font'])
+// How long a site's cookies are reused across lookups, and how long to let the
+// site's own scripts run on its homepage during a warm-up visit.
+const COOKIE_TTL_MS = Number(process.env.GPD_BROWSER_COOKIE_TTL_MS || 30 * 60 * 1000)
+const WARM_UP_SETTLE_MS = 3000
+
+// Per-site cookies (Playwright storage state), kept in memory only.
+const cookieJar = new Map()
+
+function savedState (host) {
+  const entry = cookieJar.get(host)
+  if (!entry) return undefined
+  if (entry.expires < Date.now()) {
+    cookieJar.delete(host)
+    return undefined
+  }
+  return entry.state
+}
+
+/**
+ * True when a navigation result looks like the site refused a visitor without
+ * its cookies: an HTTP/2 or connection reset, or a 403/429 response.
+ * @param {{ error?: Error, status?: number }} outcome
+ */
+function looksRefused ({ error, status }) {
+  if (error) return /ERR_HTTP2_PROTOCOL_ERROR|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ERR_CONNECTION_CLOSED/.test(error.message)
+  return status === 403 || status === 429
+}
 
 let browserPromise = null
 let idleTimer = null
@@ -77,33 +104,58 @@ const userAgentFor = version =>
 
 /**
  * @param {string} url
- * @param {{ proxy?: string, timeout: number, signal?: AbortSignal }} options
+ * @param {{ proxy?: string, timeout: number, signal?: AbortSignal, log?: (message: string) => void }} options
  * @returns {Promise<{ status: number, html: string, finalUrl: string }>}
  */
-async function fetchWithBrowser (url, { proxy, timeout, signal }) {
+async function fetchWithBrowser (url, { proxy, timeout, signal, log = () => {} }) {
   const deadline = Date.now() + timeout
   active++
   clearTimeout(idleTimer)
   let context
   const onAbort = () => { if (context) context.close().catch(() => {}) }
   if (signal) signal.addEventListener('abort', onAbort, { once: true })
+  const host = new URL(url).host
   try {
     const browser = await getBrowser()
     context = await browser.newContext({
       userAgent: userAgentFor(browser.version()),
       locale: 'en-US',
       viewport: { width: 1366, height: 900 },
-      proxy: parseProxy(proxy)
+      proxy: parseProxy(proxy),
+      storageState: savedState(host)
     })
     if (signal && signal.aborted) throw signal.reason || new Error('Aborted')
     await context.route('**/*', route =>
       BLOCKED_RESOURCES.has(route.request().resourceType()) ? route.abort() : route.continue()
     )
     const page = await context.newPage()
-    const response = await page.goto(url, {
-      waitUntil: 'domcontentloaded',
-      timeout: Math.max(1000, deadline - Date.now())
-    })
+    const remaining = () => Math.max(1000, deadline - Date.now())
+
+    const visit = async () => {
+      try {
+        const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: remaining() })
+        return { response, status: response ? response.status() : 0 }
+      } catch (error) {
+        return { error }
+      }
+    }
+
+    let outcome = await visit()
+    // Some sites (Best Buy's bot protection, for one) refuse a deep link from a
+    // visitor with no cookies but serve the homepage. Visit the homepage like a
+    // person would, let its scripts set cookies, then try the product again.
+    if (looksRefused(outcome) && deadline - Date.now() > WARM_UP_SETTLE_MS + 3000) {
+      log(`browser: ${outcome.error ? outcome.error.message.split('\n')[0] : `HTTP ${outcome.status}`}; warming up on ${new URL(url).origin}/`)
+      try {
+        await page.goto(`${new URL(url).origin}/`, { waitUntil: 'load', timeout: Math.min(8000, remaining()) })
+        await page.waitForTimeout(Math.min(WARM_UP_SETTLE_MS, Math.max(0, deadline - Date.now() - 3000)))
+      } catch (err) {
+        log(`browser: warm-up failed: ${err.message.split('\n')[0]}`)
+      }
+      outcome = await visit()
+    }
+    if (outcome.error) throw outcome.error
+
     // Product data is sometimes injected after DOMContentLoaded; wait briefly for it.
     const waitMs = Math.min(5000, deadline - Date.now() - 250)
     if (waitMs > 0) {
@@ -113,11 +165,15 @@ async function fetchWithBrowser (url, { proxy, timeout, signal }) {
         { timeout: waitMs }
       ).catch(() => {})
     }
-    return {
-      status: response ? response.status() : 0,
+    const result = {
+      status: outcome.status,
       html: await page.content(),
       finalUrl: page.url()
     }
+    if (result.status && result.status < 400) {
+      cookieJar.set(host, { state: await context.storageState(), expires: Date.now() + COOKIE_TTL_MS })
+    }
+    return result
   } finally {
     if (signal) signal.removeEventListener('abort', onAbort)
     if (context) await context.close().catch(() => {})
@@ -126,4 +182,4 @@ async function fetchWithBrowser (url, { proxy, timeout, signal }) {
   }
 }
 
-module.exports = { fetchWithBrowser, browserAvailable, chromiumPath, closeBrowser, parseProxy }
+module.exports = { fetchWithBrowser, browserAvailable, chromiumPath, closeBrowser, parseProxy, looksRefused }

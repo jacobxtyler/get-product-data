@@ -68,14 +68,24 @@ async function lookup (input, proxy, timeout, signal, log) {
     const layers = site && typeof site.extract === 'function'
       ? [{ source: `site:${site.name}`, extract: $ => site.extract($, url) }]
       : []
-    const extractFrom = page => extract(page.html, page.finalUrl || url, layers)
+    // Parse each page once: accept() and the final read see the same HTML.
+    let cached = { html: null, result: null }
+    const extractFrom = page => {
+      if (cached.html !== page.html) cached = { html: page.html, result: extract(page.html, page.finalUrl || url, layers) }
+      return cached.result
+    }
     try {
       const page = await fetchPage(url, {
         timeout: deadline - Date.now(),
         proxy,
         signal,
         log,
-        accept: page => Boolean(extractFrom(page).data.name)
+        // Missing a name or price (e.g. filled in later by JavaScript) moves on to
+        // the browser; the partial page is still used if nothing better comes.
+        accept: page => {
+          const { data } = extractFrom(page)
+          return Boolean(data.name && data.price)
+        }
       })
       log(`fetched with ${page.method} (HTTP ${page.status}) from ${page.finalUrl || url}`)
       const result = extractFrom(page)
