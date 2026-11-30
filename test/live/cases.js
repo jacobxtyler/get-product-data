@@ -1,6 +1,7 @@
 // Product URLs from the site modules removed in Phase 4 (pages that still existed
 // on 2026-11-29). They have no expected values: the live runner only reports
-// which fields came back.
+// which fields came back. These are old links from the upstream repo; real
+// phone-shared links belong in test/fixtures/urls.txt.
 module.exports = [
   { site: 'Shopify', url: 'https://www.lttstore.com/products/deskpad' },
   { site: 'Apple', url: 'https://www.apple.com/shop/buy-airpods/airpods-max' },
@@ -9,8 +10,6 @@ module.exports = [
   { site: 'Banggood', url: 'https://usa.banggood.com/Eachine-Spitfire-2_4GHz-EPP-400mm-Wingspan-6-Axis-Gyro-One-Key-U-Turn-Aerobatic-Mini-RC-Airplane-RTF-for-Trainer-Beginner-p-1913501.html?rmmds=NewArrivalRankings&cur_warehouse=CN&ID=6292254' },
   { site: 'Bergdorf Goodman', url: 'https://www.bergdorfgoodman.com/p/versace-oversized-square-acetate-sunglasses-prod161880037?childItemId=BGD3VT9_&navpath=cat000000_cat202801_cat443904_cat620708&page=0&position=3&uuid=PDP_PAGINATION_c18a9a54aa94a9770afe12f8ee8c4e70_PpYSSwrlvWhQpoMRHewAMOKx8-BpjAoCWFV_J5zl.jsession' },
   { site: 'Bergdorf Goodman', url: 'https://www.bergdorfgoodman.com/p/valentino-garavani-atelier-rose-round-leather-shoulder-bag-prod159740022?childItemId=BGV4UHB_&navpath=cat000000_cat202801_cat443904_cat620708&page=0&position=20&uuid=PDP_PAGINATION_c18a9a54aa94a9770afe12f8ee8c4e70_PpYSSwrlvWhQpoMRHewAMOKx8-BpjAoCWFV_J5zl.jsession' },
-  { site: 'BestBuy', url: 'https://www.bestbuy.com/site/hp-2-in-1-14-touch-screen-chromebook-intel-core-i3-8gb-memory-64gb-emmc-flash-memory-hp-finish-in-ceramic-white-and-cloud-blue/6301869.p?skuId=6301869' },
-  { site: 'BestBuy', url: 'https://www.BESTBUY.com/site/samsung-75-class-led-nu6900-series-2160p-smart-4k-uhd-tv-with-hdr/6290167.p?skuId=6290167' },
   { site: 'Bing - Shopping', url: 'https://www.bing.com/shop/productpage?q=Gifts+for+men&filters=scenario%3A%22GenericShopExpansion%22+gType%3A%22OfferId64%22+gId%3A%2239299133240%22+gIdHash%3A%220%22+gGlobalOfferIds%3A%2239299133240%22+AucContextGuid%3A%22458539C4DC364BE9B64FE40C14C50CFC%22+GroupEntityId%3A%2239299133240%22+NonSponsoredOffer%3A%22False%22&productpage=true&FORM=SHPSHR&shtp=GetUrl&shid=ab9a31cc-cbb8-4629-a65c-c8e04c563072&shth=OSH.7xREo2e7BpX7ijGdTz0cBw' },
   { site: 'Bing - Shopping', url: 'https://www.bing.com/shop/productpage?q=Gifts+for+men&filters=scenario%3A%22GenericShopExpansion%22+gType%3A%22OfferId64%22+gId%3A%221452500929%22+gIdHash%3A%220%22+gGlobalOfferIds%3A%221452500929%22+AucContextGuid%3A%22458539C4DC364BE9B64FE40C14C50CFC%22+GroupEntityId%3A%221452500929%22+NonSponsoredOffer%3A%22False%22&productpage=true&FORM=SHPSHR&shtp=GetUrl&shid=ab9a31cc-cbb8-4629-a65c-c8e04c563072&shth=OSH.%252FUEgzO46LK8OTseusYdyiQ' },
   { site: 'bol.com', url: 'https://www.bol.com/be/nl/p/otronic-18650-batterijhouder-dubbel/9300000039572096/?s2a=' },

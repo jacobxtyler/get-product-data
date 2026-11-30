@@ -28,34 +28,42 @@ run chromium --version
 section "2. Offline unit tests"
 run npm test --silent
 
-section "3. Best Buy, one URL at a time (the main check)"
-for url in \
-  'https://www.bestbuy.com/site/samsung-75-class-led-nu6900-series-2160p-smart-4k-uhd-tv-with-hdr/6290167.p?skuId=6290167' \
-  'https://www.bestbuy.com/site/hp-2-in-1-14-touch-screen-chromebook-intel-core-i3-8gb-memory-64gb-emmc-flash-memory-hp-finish-in-ceramic-white-and-cloud-blue/6301869.p?skuId=6301869'
-do
-  run node cli.js "$url"
-  sleep 5
-done
+# Best Buy URLs come from test/fixtures/urls.txt (real phone-shared links).
+BESTBUY_URLS=$(grep -vE '^[[:space:]]*(#|$)' test/fixtures/urls.txt | sed 's/[[:space:]]#.*$//' | grep -i 'bestbuy\.com' || true)
+FIRST_BESTBUY=$(echo "$BESTBUY_URLS" | head -1)
 
-section "4. Browser fallback forced on (curl-impersonate off)"
-run env GPD_CURL_IMPERSONATE=off node cli.js 'https://www.bestbuy.com/site/samsung-75-class-led-nu6900-series-2160p-smart-4k-uhd-tv-with-hdr/6290167.p?skuId=6290167'
-sleep 5
-
-if [ -n "${PROXY_URL:-}" ]; then
-  section "4b. Best Buy through PROXY_URL"
-  run node cli.js 'https://www.bestbuy.com/site/samsung-75-class-led-nu6900-series-2160p-smart-4k-uhd-tv-with-hdr/6290167.p?skuId=6290167' --proxy "$PROXY_URL"
-  sleep 5
-fi
-
-section "5. Phone-shared URLs (test/fixtures/urls.txt)"
-if grep -qvE '^\s*(#|$)' test/fixtures/urls.txt; then
-  run node test/live/run.js --urls
+section "3. Best Buy URLs from urls.txt, one at a time (the main check)"
+if [ -z "$BESTBUY_URLS" ]; then
+  echo "No Best Buy URLs in test/fixtures/urls.txt; skipped." | tee -a "$REPORT"
 else
-  echo "urls.txt has no URLs yet; skipped." | tee -a "$REPORT"
+  for url in $BESTBUY_URLS; do
+    run node cli.js "$url"
+    sleep 5
+  done
+
+  section "4. Browser fallback forced on (curl-impersonate off)"
+  run env GPD_CURL_IMPERSONATE=off node cli.js "$FIRST_BESTBUY"
+  sleep 5
+
+  if [ -n "${PROXY_URL:-}" ]; then
+    section "4b. Best Buy through PROXY_URL"
+    run node cli.js "$FIRST_BESTBUY" --proxy "$PROXY_URL"
+    sleep 5
+  fi
 fi
 
-section "6. Live suite: Best Buy and Amazon"
-run node test/live/run.js --site best
+section "5. Other phone-shared URLs in urls.txt"
+OTHER_URLS=$(grep -vE '^[[:space:]]*(#|$)' test/fixtures/urls.txt | sed 's/[[:space:]]#.*$//' | grep -vi 'bestbuy\.com' || true)
+if [ -n "$OTHER_URLS" ]; then
+  for url in $OTHER_URLS; do
+    run node cli.js "$url"
+    sleep 5
+  done
+else
+  echo "No non-Best Buy URLs in urls.txt yet; skipped." | tee -a "$REPORT"
+fi
+
+section "6. Live suite: Amazon"
 run node test/live/run.js --site amazon
 
 if [ "${SKIP_FULL:-0}" != "1" ]; then

@@ -5,7 +5,8 @@ takes a product URL and returns `{ name, price, image }`. It feeds a self-hosted
 wishlist app, but **this test runs the library on its own in a Docker container that mirrors
 the app's runtime** (`node:24.22.3-alpine`, running as root). The app itself is not needed.
 
-The main question: **does Best Buy work from this VPS?** The new fetch layer tries
+The main question: **does Best Buy work from this VPS?** The Best Buy links to test are
+real phone-shared links in `test/fixtures/urls.txt`. The new fetch layer tries
 curl-impersonate (a curl build with Chrome's TLS fingerprint) first, then headless Chromium.
 Neither has been tested on a real server yet.
 
@@ -74,7 +75,7 @@ docker stats --no-stream gpd-test
 
 ### 5. If Best Buy fails everywhere
 
-If sections 3 and 4 both show Best Buy blocked (HTTP 403, `bot challenge page`, or
+If sections 3 and 4 both show every Best Buy URL blocked (HTTP 403, `bot challenge page`, or
 timeouts), run one manual comparison to separate "this VPS's IP is blocked" from "the tools
 don't work":
 
@@ -91,9 +92,9 @@ Then stop and report. Do not keep retrying Best Buy.
 | --- | --- |
 | Image builds; curl-impersonate and Chromium start | yes |
 | Offline unit tests (section 2) | 0 failures |
-| Best Buy URLs (section 3) | name, price and image returned for both |
-| Browser fallback alone (section 4) | Best Buy returns data with curl-impersonate off |
-| Live runs (sections 6–7) | no crashes; record the counts |
+| Best Buy URLs from urls.txt (section 3) | name, price and image returned for each |
+| Browser fallback alone (section 4) | the first Best Buy URL returns data with curl-impersonate off |
+| Live runs (sections 6–7) | no crashes; record the counts. These are years-old links from the upstream repo, so many dead or changed products are expected |
 | Soak (section 8) | `SOAK RESULT: PASS`; node RSS does not keep climbing across the run |
 | Processes after runs (section 9) | `none` |
 

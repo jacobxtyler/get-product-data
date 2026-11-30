@@ -3,6 +3,8 @@
 //
 //   node test/vps/soak.js [--count 50] [--pause 5000] [--idle-wait 70000]
 const { execFileSync } = require('child_process')
+const fs = require('fs')
+const path = require('path')
 
 const getProductData = require('../..')
 const cases = require('../live/cases')
@@ -14,9 +16,15 @@ const PAUSE_MS = option('--pause', 5000)
 const IDLE_WAIT_MS = option('--idle-wait', 70000)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-// One URL per site, from a spread of stores, so no single site gets hammered.
-const WANTED = ['BestBuy', 'Zappos', 'Macy\'s', 'IKEA', 'Target', 'Apple', 'Etsy', 'Home Depot']
+// The first Best Buy URL from urls.txt, then one URL per site from a spread of
+// stores, so no single site gets hammered.
+const bestBuy = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'urls.txt'), 'utf8')
+  .split('\n')
+  .map(line => line.replace(/\s+#.*$/, '').trim())
+  .find(line => /bestbuy\.com/i.test(line) && !line.startsWith('#'))
+const WANTED = ['Zappos', 'Macy\'s', 'IKEA', 'Target', 'Apple', 'Etsy', 'Home Depot']
 const urls = [
+  ...(bestBuy ? [bestBuy] : []),
   'https://www.amazon.com/dp/B0722KTW4T',
   'https://store.steampowered.com/app/620/Portal_2/',
   ...WANTED.map(site => cases.find(c => c.site === site)).filter(Boolean).map(c => c.url)
